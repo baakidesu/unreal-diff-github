@@ -3,6 +3,7 @@ import { CommittedFileChange } from '../../models/status'
 import { IAssetRevision } from '../../models/diff'
 import { getUnrealAssetRevisions } from '../git/diff'
 import { prefetchBlueprintTexts, resolveEnginePath } from './exporter'
+import { isRepositoryTrusted } from './trust'
 
 /** Where the user's choice of engine folder is kept (shared with the diff view) */
 export const enginePathStorageKey = 'blueprint-diff-engine-path'
@@ -22,7 +23,8 @@ export async function prefetchCommitBlueprints(
   shas: ReadonlyArray<string>
 ): Promise<void> {
   try {
-    if (shas.length === 0) {
+    // Unreal runs the project's own code: never without the user's say-so
+    if (shas.length === 0 || !isRepositoryTrusted(repository.path)) {
       return
     }
     const assets = files

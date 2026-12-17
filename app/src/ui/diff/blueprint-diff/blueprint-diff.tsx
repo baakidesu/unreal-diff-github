@@ -18,6 +18,10 @@ import {
   exportBlueprintText,
   resolveEnginePath,
 } from '../../../lib/blueprint-diff/exporter'
+import {
+  isRepositoryTrusted,
+  trustRepository,
+} from '../../../lib/blueprint-diff/trust'
 import { Button } from '../../lib/button'
 import { pinColor } from '../../../lib/blueprint-diff/layout'
 import { GraphView, ITransform, statusColors } from './graph-view'
@@ -32,7 +36,7 @@ interface IBlueprintDiffProps {
 type ViewMode = 'unified' | 'split'
 
 interface IBlueprintDiffState {
-  readonly phase: 'loading' | 'needs-engine' | 'error' | 'ready'
+  readonly phase: 'loading' | 'needs-trust' | 'needs-engine' | 'error' | 'ready'
   readonly progress: string
   readonly error: string
   readonly diff: IBlueprintDiff | null
@@ -129,6 +133,11 @@ export class BlueprintDiff extends React.Component<
       view: null,
     })
 
+    if (!isRepositoryTrusted(repository.path)) {
+      this.setState({ phase: 'needs-trust' })
+      return
+    }
+
     try {
       const enginePath = await resolveEnginePath(
         repository,
@@ -194,6 +203,11 @@ export class BlueprintDiff extends React.Component<
     this.load()
   }
 
+  private onTrustRepository = () => {
+    trustRepository(this.props.repository.path)
+    this.load()
+  }
+
   private selectGraph(name: string) {
     this.setState({ graphName: name, selectedKey: null, focusKey: null, view: null })
   }
@@ -237,6 +251,27 @@ export class BlueprintDiff extends React.Component<
             The first time a version is opened, Unreal Engine runs in the
             background to read it. This can take a minute. After that it is
             instant.
+          </div>
+        </div>
+      )
+    }
+
+    if (phase === 'needs-trust') {
+      return (
+        <div className="blueprint-diff-message">
+          <div>
+            To show this Blueprint, Unreal Engine opens the project in this
+            repository in the background. That runs the project's own code
+            (startup scripts, plugins and game modules), just like opening it
+            in the Unreal Editor.
+          </div>
+          <div className="blueprint-diff-hint">
+            Only continue if you trust where this repository came from.
+          </div>
+          <div className="blueprint-diff-engine-row">
+            <Button onClick={this.onTrustRepository}>
+              Trust this repository
+            </Button>
           </div>
         </div>
       )
