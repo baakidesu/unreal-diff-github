@@ -39,6 +39,7 @@ import {
   getChannel,
   getDistArchitecture,
   getExecutableName,
+  getWindowsDisplayName,
   getIconDirectory,
   isPublishable,
 } from './dist-info'
@@ -189,7 +190,10 @@ export function getPackagerConfig(): NonNullable<
       CompanyName: getCompanyName(),
       FileDescription: '',
       OriginalFilename: '',
-      ProductName: getProductName(),
+      ProductName:
+        process.env.NODE_ENV === 'development'
+          ? getProductName()
+          : getWindowsDisplayName(),
       InternalName: getProductName(),
     },
   }

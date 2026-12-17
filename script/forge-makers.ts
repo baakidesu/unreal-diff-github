@@ -3,7 +3,7 @@
 import * as path from 'path'
 import type * as electronInstaller from 'electron-winstaller'
 import type { ForgeMakeResult } from '@electron-forge/shared-types'
-import { getProductName, getCompanyName } from '../app/package-info'
+import { getCompanyName } from '../app/package-info'
 import {
   getOSXZipName,
   getWindowsIdentifierName,
@@ -15,6 +15,7 @@ import {
   getBundleSizes,
   getDistRoot,
   getIconDirectory,
+  getWindowsDisplayName,
 } from './dist-info'
 import { isGitHubActions } from './build-platforms'
 import { existsSync, writeFileSync } from 'fs'
@@ -23,7 +24,6 @@ import { copyFile, readFile, writeFile } from 'fs/promises'
 import { basename, join } from 'path'
 import { assertNonNullable } from '../app/src/lib/fatal-error'
 
-const productName = getProductName()
 const outputDir = getDistRoot()
 
 const assertExistsSync = (path: string) => {
@@ -69,7 +69,7 @@ export function getWindowsInstallerOptions(): Omit<
     setupIcon: iconSource,
     loadingGif: splashScreenPath,
     exe: `${nugetPkgName}.exe`,
-    title: productName,
+    title: getWindowsDisplayName(),
     setupExe: getWindowsStandaloneName(),
     setupMsi: getWindowsInstallerName(),
     noMsi: process.env.DESKTOP_SKIP_MSI === '1',
@@ -83,7 +83,8 @@ export function getWindowsInstallerOptions(): Omit<
     options.remoteReleases = url.toString()
   }
 
-  if (isGitHubActions() && isPublishable()) {
+  // Only sign when signing credentials were given; fork builds are unsigned.
+  if (isGitHubActions() && isPublishable() && process.env.AZURE_CLIENT_ID) {
     assertNonNullable(process.env.RUNNER_TEMP, 'Missing RUNNER_TEMP env var')
 
     const acsPath = join(process.env.RUNNER_TEMP, 'acs')

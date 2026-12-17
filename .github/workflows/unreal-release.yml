@@ -1,0 +1,121 @@
+name: Unreal fork release
+
+# Builds "GitHub Desktop Unreal" from the blueprint-diff branch merged with the
+# latest GitHub Desktop release, and publishes it as a GitHub release. The
+# installed app updates itself from the latest release of this repository.
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Build even when nothing changed since the last release
+        type: boolean
+        default: false
+  push:
+    branches:
+      - blueprint-diff
+
+permissions:
+  contents: write
+
+concurrency:
+  group: unreal-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      BRANCH: blueprint-diff
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: blueprint-diff
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Merge the latest GitHub Desktop release
+        id: merge
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add upstream https://github.com/desktop/desktop.git
+          git fetch --no-tags upstream '+refs/tags/release-*:refs/tags/release-*'
+          tag=$(git for-each-ref --sort=-creatordate --format='%(refname:short)' 'refs/tags/release-*' | grep -v -- '-test' | head -n 1)
+          head=$(git rev-parse HEAD)
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+          source="$head + $tag"
+          echo "source=$source" >> "$GITHUB_OUTPUT"
+
+          last=$(gh release view --json body --jq .body 2>/dev/null || true)
+          if [[ "$last" == *"$source"* && "${{ inputs.force }}" != 'true' ]]; then
+            echo "The latest release was already built from $source."
+            echo 'skip=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if ! git merge --no-edit "$tag"; then
+            git merge --abort
+            echo "::error::$tag could not be merged into $BRANCH automatically. Merge it by hand and push."
+            exit 1
+          fi
+          git submodule update --init --recursive
+          echo "node-version=$(cat .node-version)" >> "$GITHUB_OUTPUT"
+
+      - if: steps.merge.outputs.skip != 'true'
+        uses: ./.github/actions/setup-ci-environment
+        with:
+          node-version: ${{ steps.merge.outputs.node-version }}
+          arch: x64
+          update-submodules: 'false'
+
+      - name: Set the release version
+        if: steps.merge.outputs.skip != 'true'
+        id: version
+        shell: bash
+        run: |
+          version=$(node -e "
+            const fs = require('fs')
+            const file = 'app/package.json'
+            const app = JSON.parse(fs.readFileSync(file, 'utf8'))
+            const [major, minor] = app.version.split('.')
+            app.version = major + '.' + minor + '.' + process.argv[1]
+            fs.writeFileSync(file, JSON.stringify(app, null, 2) + '\n')
+            console.log(app.version)
+          " "${{ github.run_number }}")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build production app
+        if: steps.merge.outputs.skip != 'true'
+        run: npm run build:prod
+        env:
+          RELEASE_CHANNEL: production
+
+      - name: Package production app
+        if: steps.merge.outputs.skip != 'true'
+        run: npm run package
+        env:
+          RELEASE_CHANNEL: production
+          npm_config_arch: x64
+          DESKTOP_SKIP_MSI: '1'
+
+      - name: Publish the release
+        if: steps.merge.outputs.skip != 'true'
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          SOURCE: ${{ steps.merge.outputs.source }}
+          HEAD_SHA: ${{ steps.merge.outputs.head }}
+        run: |
+          ls dist
+          gh release create "v$VERSION" \
+            --target "$HEAD_SHA" \
+            --title "GitHub Desktop Unreal $VERSION" \
+            --notes "Built from: $SOURCE" \
+            dist/RELEASES dist/*-full.nupkg dist/*Setup-x64.exe

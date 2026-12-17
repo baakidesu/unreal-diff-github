@@ -94,8 +94,24 @@ export function getWindowsDeltaNugetPackagePath() {
   )
 }
 
+/**
+ * This fork installs next to (or in place of) the official app under its own
+ * Squirrel identity, so the official updater never replaces it.
+ */
 export function getWindowsIdentifierName() {
-  return 'GitHubDesktop'
+  return 'GitHubDesktopUnreal'
+}
+
+/** Name shown on the Windows shortcuts and installer of this fork. */
+export function getWindowsDisplayName() {
+  return 'GitHub Desktop Unreal'
+}
+
+/** The GitHub repository whose releases this fork updates from. */
+export function getReleasesRepository() {
+  return (
+    process.env.DESKTOP_RELEASES_REPOSITORY ?? 'baakidesu/unreal-diff-github'
+  )
 }
 
 export function getBundleSizes() {
@@ -141,14 +157,15 @@ export function getUpdatesURL() {
   // original URL without architecture in it (which will still work for
   // compatibility reasons) in case anything goes wrong until we have everything
   // sorted out.
-  const architecturePath = getDistArchitecture() === 'arm64' ? 'arm64/' : ''
-  return `https://central.github.com/api/deployments/desktop/desktop/${architecturePath}latest?version=${version}&env=${getChannel()}`
+  // Squirrel.Windows reads RELEASES and the packages next to it from here.
+  return `https://github.com/${getReleasesRepository()}/releases/latest/download`
 }
 
 export function shouldMakeDelta() {
   // Only production and beta channels include deltas. Test releases aren't
   // necessarily sequential so deltas wouldn't make sense.
-  return ['production', 'beta'].includes(getChannel())
+  // Fork releases are built on their own, without the previous package.
+  return false
 }
 
 /**
