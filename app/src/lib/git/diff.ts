@@ -691,7 +691,8 @@ async function getImageDiff(
   }
 }
 
-const unrealAssetExtensions = new Set(['.uasset', '.umap'])
+// .umap levels are left out: the export cannot load a renamed world package yet
+const unrealAssetExtensions = new Set(['.uasset'])
 
 /** Works out which two versions of an Unreal asset a file change is between */
 function getUnrealAssetRevisions(

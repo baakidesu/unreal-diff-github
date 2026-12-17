@@ -100,3 +100,12 @@ npx tsc -p tsconfig.json --noEmit
 8. Lint temizliği (`jsx-no-bind`, a11y).
 
 Not: ProjectFarming yalnızca test verisi. Orada commit/push yapılmaz, önerilmez.
+
+## 2026-12-17 alt ajan turu (commit 0b4d188dda ve sonrası, dal `blueprint-diff`)
+
+- Sol panel: değişkenler (VarGuid ile eşleşir; added/removed/modified/renamed) ve graph listesi.
+- Kablolar Unreal gibi yatay teğetli bezier; reroute düğümleri nokta; uçlar pin dairelerine tam oturuyor (gerçek veride ölçüldü).
+- Before | After senkron pan/zoom, kamera ilk değişiklikte.
+- Hız: iki revizyon tek UnrealEditor-Cmd çalıştırmasında (`Name__bpdiffN` olarak stage edilir, çıktıdan son ek silinir), result.json yazılınca editör kapatılır, `-DDC=NoZenLocalFallback -nop4 -NoShaderCompile`. 10,3 sn → ~5 sn (5 farklı Blueprint'te ölçüldü).
+- `.umap` şimdilik Blueprint görünümüne gitmiyor (yeniden adlandırılmış world paketi `load_asset` ile yüklenemiyor); normal "binary" görünümü.
+- Açık: `prefetchBlueprintTexts` (exporter.ts) hiçbir yerden çağrılmıyor; commit seçilince çağrılırsa tıklama anında hazır olur. Widget Blueprint ağacı ve `LocalVariables` diff'lenmiyor. Uygulama içinde (`npm start`) gözle denenmedi; `.bpdiff-preview/preview.html` gerçek bileşenle statik önizleme.
