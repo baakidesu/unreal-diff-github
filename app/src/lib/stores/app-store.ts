@@ -495,6 +495,7 @@ import {
 } from '../../models/worktree'
 import { shouldShowWorktreeDropdown } from '../worktree-dropdown'
 import type { Model } from '../copilot/types'
+import { prefetchCommitBlueprints } from '../blueprint-diff/prefetch'
 
 const LastSelectedRepositoryIDKey = 'last-selected-repository-id'
 
@@ -2262,6 +2263,15 @@ export class AppStore extends TypedBaseStore<IAppState> {
     }))
 
     this.emitUpdate()
+
+    // Unreal Blueprints take seconds to read: start on all of them now
+    prefetchCommitBlueprints(
+      repository,
+      changesetData.files,
+      currentSHAs.length > 1
+        ? this.orderShasByHistory(repository, currentSHAs)
+        : currentSHAs
+    )
 
     if (firstFileOrDefault !== null) {
       await this._changeFileSelection(repository, firstFileOrDefault)

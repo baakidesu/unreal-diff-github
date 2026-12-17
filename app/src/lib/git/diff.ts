@@ -695,7 +695,7 @@ async function getImageDiff(
 const unrealAssetExtensions = new Set(['.uasset'])
 
 /** Works out which two versions of an Unreal asset a file change is between */
-function getUnrealAssetRevisions(
+export function getUnrealAssetRevisions(
   file: FileChange,
   newestCommitish: string,
   oldestCommitish: string
