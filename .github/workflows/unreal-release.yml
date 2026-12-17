@@ -32,6 +32,8 @@ jobs:
     env:
       BRANCH: blueprint-diff
       GH_TOKEN: ${{ github.token }}
+      # gh would otherwise pick the upstream remote (desktop/desktop).
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v5
         with:
