@@ -1,0 +1,468 @@
+// Blueprint diff view for Unreal Engine assets (.uasset / .umap)
+.panel.blueprint-diff {
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #161616;
+  color: #ddd;
+
+  .blueprint-diff-message {
+    margin: auto;
+    max-width: 640px;
+    padding: var(--spacing-double);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing);
+
+    code {
+      font-family: var(--font-family-monospace);
+    }
+  }
+
+  .blueprint-diff-notice {
+    flex: 0 0 auto;
+    padding: var(--spacing-half) var(--spacing);
+    background: #2a2a1c;
+    border-bottom: 1px solid #4a4a2a;
+    color: #e6dca0;
+    font-size: var(--font-size-sm);
+  }
+
+  .blueprint-diff-hint {
+    font-size: var(--font-size-sm);
+    color: #999;
+  }
+
+  .blueprint-diff-spinner {
+    width: 28px;
+    height: 28px;
+    border: 3px solid #333;
+    border-top-color: #9dfe4b;
+    border-radius: 50%;
+    animation: blueprint-diff-spin 0.9s linear infinite;
+  }
+
+  .blueprint-diff-engine-row {
+    display: flex;
+    gap: var(--spacing-half);
+    width: 100%;
+
+    input {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  .blueprint-diff-error {
+    max-height: 260px;
+    max-width: 100%;
+    overflow: auto;
+    text-align: left;
+    font-size: var(--font-size-sm);
+    font-family: var(--font-family-monospace);
+    background: #0e0e0e;
+    padding: var(--spacing);
+    white-space: pre-wrap;
+    user-select: text;
+  }
+
+  .blueprint-diff-layout {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .blueprint-diff-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--spacing);
+    background: #202020;
+    border-bottom: 1px solid #333;
+    padding: 0 var(--spacing-half);
+  }
+
+  .blueprint-diff-tabs {
+    display: flex;
+    overflow-x: auto;
+    min-width: 0;
+  }
+
+  .blueprint-diff-tab,
+  .blueprint-diff-modes button {
+    background: transparent;
+    color: #bbb;
+    border: none;
+    padding: var(--spacing-half) var(--spacing);
+    cursor: pointer;
+    white-space: nowrap;
+    font-size: var(--font-size-sm);
+
+    &:hover {
+      color: #fff;
+    }
+
+    &.selected {
+      color: #fff;
+      box-shadow: inset 0 -2px 0 #9dfe4b;
+    }
+  }
+
+  .blueprint-diff-tab-count {
+    margin-left: 6px;
+    padding: 0 6px;
+    border-radius: 8px;
+    background: #d29922;
+    color: #111;
+    font-weight: 700;
+    font-size: 11px;
+  }
+
+  .blueprint-diff-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+  }
+
+  .blueprint-diff-modes {
+    display: flex;
+    flex-shrink: 0;
+  }
+
+  .blueprint-diff-main {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .blueprint-diff-canvas {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+  }
+
+  .blueprint-diff-split {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .blueprint-diff-pane {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+
+    & + .blueprint-diff-pane {
+      border-left: 1px solid #333;
+    }
+  }
+
+  .blueprint-diff-pane-title {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    z-index: 1;
+    padding: 3px 10px;
+    border-radius: 12px;
+    background: rgba(20, 20, 20, 0.85);
+    border: 1px solid #444;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: #ddd;
+    pointer-events: none;
+
+    &.before {
+      border-color: #f85149;
+      color: #ff9b95;
+    }
+
+    &.after {
+      border-color: #2ea043;
+      color: #7ee08f;
+    }
+
+    span {
+      font-weight: 400;
+      color: #aaa;
+    }
+  }
+
+  .blueprint-diff-left {
+    width: 250px;
+    flex-shrink: 0;
+    overflow-y: auto;
+    background: #1d1d1d;
+    border-right: 1px solid #333;
+    padding: var(--spacing-half);
+  }
+
+  .blueprint-diff-panel-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: var(--spacing-half);
+    padding: 4px var(--spacing-half);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #999;
+    border-bottom: 1px solid #333;
+
+    .blueprint-diff-panel-counts {
+      display: flex;
+      gap: 8px;
+      letter-spacing: 0;
+    }
+  }
+
+  .blueprint-diff-var {
+    margin: 4px 0;
+    padding: 3px var(--spacing-half);
+    border-left: 3px solid transparent;
+    border-radius: 3px;
+    background: #242424;
+
+    &.same {
+      opacity: 0.6;
+    }
+
+    &.removed .blueprint-diff-var-name {
+      text-decoration: line-through;
+    }
+  }
+
+  .blueprint-diff-var-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .blueprint-diff-var-type {
+    flex-shrink: 0;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+  }
+
+  .blueprint-diff-var-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+  }
+
+  .blueprint-diff-var-mark {
+    flex-shrink: 0;
+    min-width: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #111;
+  }
+
+  .blueprint-diff-var-sub {
+    font-size: 11px;
+    color: #999;
+    padding-left: 15px;
+    word-break: break-word;
+  }
+
+  .blueprint-diff-var .blueprint-diff-item-change {
+    padding-left: 15px;
+  }
+
+  .blueprint-diff-toggle,
+  .blueprint-diff-graph-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    color: #bbb;
+    padding: 3px var(--spacing-half);
+    font-size: var(--font-size-sm);
+    text-align: left;
+    cursor: pointer;
+
+    &:hover,
+    &.selected {
+      background: #2c2c2c;
+      color: #fff;
+    }
+  }
+
+  .blueprint-diff-graph-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .blueprint-graph {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    cursor: grab;
+    user-select: none;
+
+    &:active {
+      cursor: grabbing;
+    }
+
+    svg {
+      display: block;
+      position: absolute;
+      inset: 0;
+    }
+
+    text {
+      font-family: var(--font-family-sans-serif);
+      fill: #e6e6e6;
+      pointer-events: none;
+    }
+
+    .blueprint-node {
+      cursor: pointer;
+    }
+
+    .blueprint-node-title {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .blueprint-node-subtitle {
+      font-size: 9px;
+      fill: #cfcfcf;
+    }
+
+    .blueprint-node-badge {
+      font-size: 12px;
+      font-weight: 700;
+      fill: #fff;
+    }
+
+    .blueprint-pin-label {
+      font-size: 11px;
+      fill: #d8d8d8;
+    }
+
+    .blueprint-pin-default {
+      font-size: 10px;
+      fill: #b9d7ff;
+    }
+
+    .blueprint-comment-text {
+      font-size: 14px;
+      font-weight: 600;
+    }
+  }
+
+  .blueprint-graph-controls {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: flex;
+    gap: 4px;
+
+    button {
+      background: #2a2a2a;
+      color: #ddd;
+      border: 1px solid #444;
+      border-radius: 4px;
+      padding: 2px 10px;
+      cursor: pointer;
+
+      &:hover {
+        background: #3a3a3a;
+      }
+    }
+  }
+
+  .blueprint-graph-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #777;
+    pointer-events: none;
+  }
+
+  .blueprint-diff-sidebar {
+    width: 280px;
+    flex-shrink: 0;
+    overflow-y: auto;
+    background: #1d1d1d;
+    border-left: 1px solid #333;
+    padding: var(--spacing-half);
+  }
+
+  .blueprint-diff-summary {
+    display: flex;
+    gap: var(--spacing);
+    font-weight: 600;
+    padding: var(--spacing-half);
+  }
+
+  .blueprint-diff-none {
+    color: #888;
+    padding: var(--spacing-half);
+  }
+
+  .blueprint-diff-group-title {
+    font-weight: 600;
+    font-size: var(--font-size-sm);
+    padding: var(--spacing-half) var(--spacing-half) 2px;
+  }
+
+  .blueprint-diff-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    color: #ddd;
+    border: none;
+    border-radius: 4px;
+    padding: 4px var(--spacing-half);
+    cursor: pointer;
+
+    &:hover,
+    &.selected {
+      background: #2c2c2c;
+    }
+  }
+
+  .blueprint-diff-item-title {
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+  }
+
+  .blueprint-diff-item-change {
+    font-size: 11px;
+    color: #aaa;
+    word-break: break-word;
+  }
+}
+
+@keyframes blueprint-diff-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

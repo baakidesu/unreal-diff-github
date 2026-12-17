@@ -15,6 +15,7 @@ import {
   IRawDiff,
   IDiff,
   IImageDiff,
+  IAssetRevisions,
   Image,
   LineEndingsChange,
   parseLineEndingText,
@@ -690,6 +691,50 @@ async function getImageDiff(
   }
 }
 
+const unrealAssetExtensions = new Set(['.uasset', '.umap'])
+
+/** Works out which two versions of an Unreal asset a file change is between */
+function getUnrealAssetRevisions(
+  file: FileChange,
+  newestCommitish: string,
+  oldestCommitish: string
+): IAssetRevisions {
+  const oldPath = getOldPathOrDefault(file)
+  const kind = file.status.kind
+
+  if (file instanceof WorkingDirectoryFileChange) {
+    return {
+      current:
+        kind === AppFileStatusKind.Deleted
+          ? null
+          : { commitish: null, path: file.path },
+      previous:
+        kind === AppFileStatusKind.New || kind === AppFileStatusKind.Untracked
+          ? null
+          : { commitish: 'HEAD', path: oldPath },
+    }
+  }
+
+  const isNew =
+    kind === AppFileStatusKind.New || kind === AppFileStatusKind.Untracked
+  return {
+    current:
+      kind === AppFileStatusKind.Deleted
+        ? null
+        : { commitish: newestCommitish, path: file.path },
+    previous: isNew
+      ? null
+      : {
+          commitish:
+            file instanceof CommittedFileChange &&
+            kind === AppFileStatusKind.Deleted
+              ? file.parentCommitish
+              : `${oldestCommitish}^`,
+          path: oldPath,
+        },
+  }
+}
+
 export async function convertDiff(
   repository: Repository,
   file: FileChange,
@@ -705,6 +750,9 @@ export async function convertDiff(
     if (!imageFileExtensions.has(extension)) {
       return {
         kind: DiffType.Binary,
+        unrealAsset: unrealAssetExtensions.has(extension)
+          ? getUnrealAssetRevisions(file, newestCommitish, oldestCommitish)
+          : undefined,
       }
     } else {
       return getImageDiff(repository, file, newestCommitish, oldestCommitish)

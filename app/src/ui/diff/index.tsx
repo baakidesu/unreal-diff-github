@@ -16,6 +16,7 @@ import {
   DiffType,
   IDiff,
   IImageDiff,
+  IBinaryDiff,
   ITextDiff,
   ILargeTextDiff,
   ImageDiffType,
@@ -125,7 +126,7 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
       case DiffType.Text:
         return this.renderText(diff)
       case DiffType.Binary:
-        return this.renderBinaryFile()
+        return this.renderBinaryFile(diff)
       case DiffType.Submodule:
         return this.renderSubmoduleDiff(diff)
       case DiffType.Image:
@@ -270,12 +271,13 @@ export class Diff extends React.Component<IDiffProps, IDiffState> {
     )
   }
 
-  private renderBinaryFile() {
+  private renderBinaryFile(diff: IBinaryDiff) {
     return (
       <BinaryFile
         path={this.props.file.path}
         repository={this.props.repository}
         disabled={this.props.isLoadingDiff}
+        unrealAsset={diff.unrealAsset}
       />
     )
   }

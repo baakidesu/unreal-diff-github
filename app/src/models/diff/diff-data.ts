@@ -84,8 +84,24 @@ export interface IImageDiff {
   readonly current?: Image
 }
 
+/** One version of an Unreal asset: a commit (null for the working directory) and a path */
+export interface IAssetRevision {
+  readonly commitish: string | null
+  /** Path relative to the repository root */
+  readonly path: string
+}
+
+/** The two versions of an Unreal asset (.uasset/.umap) being compared */
+export interface IAssetRevisions {
+  readonly previous: IAssetRevision | null
+  readonly current: IAssetRevision | null
+}
+
 export interface IBinaryDiff {
   readonly kind: DiffType.Binary
+
+  /** Set for Unreal assets, which have a dedicated viewer */
+  readonly unrealAsset?: IAssetRevisions
 }
 
 export interface ISubmoduleDiff {
